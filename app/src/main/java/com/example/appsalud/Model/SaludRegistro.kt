@@ -1,4 +1,4 @@
-package com.example.appsalud.Model
+package com.example.appsalud.model
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
