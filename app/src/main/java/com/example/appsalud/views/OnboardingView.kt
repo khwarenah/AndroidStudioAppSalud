@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,12 +41,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.rememberLottieComposition
 import kotlinx.coroutines.launch
 
 data class OnboardingPage(
     val title: String,
     val description: String,
-    val icon: ImageVector
+    val lottieUrl: String
 )
 
 @Composable
@@ -57,17 +62,17 @@ fun OnboardingView(navController: NavController) {
         OnboardingPage(
             title = "Control Diario de Salud",
             description = "Registra fácilmente tu presión arterial, nivel de azúcar en sangre y oxigenación cada día.",
-            icon = Icons.Default.FavoriteBorder
+            lottieUrl = "https://assets10.lottiefiles.com/packages/lf20_5njp3vgg.json"
         ),
         OnboardingPage(
             title = "Promedios en Tiempo Real",
             description = "Visualiza tus promedios generales al instante en el Dashboard principal para cuidar tu bienestar.",
-            icon = Icons.Default.Assessment
+            lottieUrl = "https://assets9.lottiefiles.com/packages/lf20_qp1q7mct.json"
         ),
         OnboardingPage(
             title = "Historial y Edición Rápida",
             description = "Consulta todos tus registros, edita cualquier detalle o desliza hacia un lado para eliminar.",
-            icon = Icons.Default.Swipe
+            lottieUrl = "https://assets2.lottiefiles.com/packages/lf20_u4yrau.json"
         )
     )
 
@@ -102,6 +107,11 @@ fun OnboardingView(navController: NavController) {
             modifier = Modifier.weight(1f)
         ) { pageIndex ->
             val page = pages[pageIndex]
+            val composition by rememberLottieComposition(
+                LottieCompositionSpec.Url(page.lottieUrl)
+                // Si descargas el .json a app/src/main/res/raw/, cámbialo por:
+                // LottieCompositionSpec.RawRes(R.raw.tu_animacion)
+            )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -109,11 +119,10 @@ fun OnboardingView(navController: NavController) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    imageVector = page.icon,
-                    contentDescription = page.title,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(120.dp)
+                LottieAnimation(
+                    composition = composition,
+                    iterations = LottieConstants.IterateForever,
+                    modifier = Modifier.size(220.dp)
                 )
                 Spacer(modifier = Modifier.height(32.dp))
                 Text(

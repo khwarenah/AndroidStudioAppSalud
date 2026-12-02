@@ -43,10 +43,10 @@ import com.example.appsalud.Components.MainTitle
 import com.example.appsalud.Components.MetricAverageCard
 import com.example.appsalud.ViewModel.SaludViewModel
 import com.example.appsalud.ui.theme.AmberWarning
-import com.example.appsalud.ui.theme.BlueClinical
+import com.example.appsalud.ui.theme.CobaltPrimary
 import com.example.appsalud.ui.theme.CoralAlert
 import com.example.appsalud.ui.theme.EmeraldAccent
-import com.example.appsalud.ui.theme.TealPrimary
+import com.example.appsalud.ui.theme.SageSecondary
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -163,7 +163,7 @@ fun ContentHomeView(
             statusText = presionStatus,
             statusColor = presionColor,
             icon = Icons.Default.Favorite,
-            accentColor = TealPrimary
+            accentColor = CobaltPrimary
         )
 
         val oxigenoStr = if (promedios.totalRegistros > 0) {
@@ -182,7 +182,7 @@ fun ContentHomeView(
             statusText = oxigenoStatus,
             statusColor = oxigenoColor,
             icon = Icons.Default.Air,
-            accentColor = BlueClinical
+            accentColor = SageSecondary
         )
 
         Spacer(modifier = Modifier.height(6.dp))

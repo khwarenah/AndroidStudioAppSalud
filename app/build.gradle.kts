@@ -58,6 +58,7 @@ dependencies {
     // Room
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
     // Dagger Hilt
     implementation(libs.dagger.hilt.android)
     ksp(libs.dagger.hilt.compiler)
@@ -69,6 +70,8 @@ dependencies {
     implementation(libs.swipe)
 
     // Material Icons
-    implementation(libs.androidx.material.icons.core)
     implementation(libs.androidx.material.icons.extended)
+
+    // Lottie Animations
+    implementation(libs.lottie.compose)
 }
