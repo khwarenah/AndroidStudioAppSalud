@@ -45,12 +45,13 @@ import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
+import com.example.appsalud.R
 import kotlinx.coroutines.launch
 
 data class OnboardingPage(
     val title: String,
     val description: String,
-    val lottieUrl: String
+    val lottieRes: Int
 )
 
 @Composable
@@ -62,17 +63,17 @@ fun OnboardingView(navController: NavController) {
         OnboardingPage(
             title = "Control Diario de Salud",
             description = "Registra fácilmente tu presión arterial, nivel de azúcar en sangre y oxigenación cada día.",
-            lottieUrl = "https://assets10.lottiefiles.com/packages/lf20_5njp3vgg.json"
+            lottieRes = R.raw.house_medical
         ),
         OnboardingPage(
             title = "Promedios en Tiempo Real",
             description = "Visualiza tus promedios generales al instante en el Dashboard principal para cuidar tu bienestar.",
-            lottieUrl = "https://assets9.lottiefiles.com/packages/lf20_qp1q7mct.json"
+            lottieRes = R.raw.heart_beat
         ),
         OnboardingPage(
             title = "Historial y Edición Rápida",
             description = "Consulta todos tus registros, edita cualquier detalle o desliza hacia un lado para eliminar.",
-            lottieUrl = "https://assets2.lottiefiles.com/packages/lf20_u4yrau.json"
+            lottieRes = R.raw.edit
         )
     )
 
@@ -108,9 +109,7 @@ fun OnboardingView(navController: NavController) {
         ) { pageIndex ->
             val page = pages[pageIndex]
             val composition by rememberLottieComposition(
-                LottieCompositionSpec.Url(page.lottieUrl)
-                // Si descargas el .json a app/src/main/res/raw/, cámbialo por:
-                // LottieCompositionSpec.RawRes(R.raw.tu_animacion)
+                LottieCompositionSpec.RawRes(page.lottieRes)
             )
             Column(
                 modifier = Modifier
