@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -23,15 +24,20 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -75,18 +81,56 @@ fun ContentRegistrosView(
     saludVM: SaludViewModel
 ) {
     val registrosList by saludVM.registrosList.collectAsState()
+    var registroAEliminar by remember { mutableStateOf<SaludRegistro?>(null) }
+
+    if (registroAEliminar != null) {
+        AlertDialog(
+            onDismissRequest = { registroAEliminar = null },
+            containerColor = Color.White,
+            title = {
+                Text(
+                    text = "Eliminar registro",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text("¿Estás seguro de que deseas eliminar el registro del ${registroAEliminar?.fecha}? Esta acción no se puede deshacer.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        registroAEliminar?.let { saludVM.deleteRegistro(it) }
+                        registroAEliminar = null
+                    }
+                ) {
+                    Text(
+                        text = "Eliminar",
+                        color = Color.Red,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { registroAEliminar = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
 
     if (registrosList.isEmpty()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
+                .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "No hay registros aún.\nPresiona + para agregar tu primer registro.",
                 color = Color.Gray,
-                fontSize = 15.sp
+                fontSize = 15.sp,
+                textAlign = TextAlign.Center
             )
         }
     } else {
@@ -101,7 +145,7 @@ fun ContentRegistrosView(
                 val deleteAction = SwipeAction(
                     icon = rememberVectorPainter(Icons.Default.Delete),
                     background = Color.Red,
-                    onSwipe = { saludVM.deleteRegistro(item) }
+                    onSwipe = { registroAEliminar = item }
                 )
 
                 SwipeableActionsBox(

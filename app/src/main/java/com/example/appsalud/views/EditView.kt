@@ -36,9 +36,11 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.appsalud.Components.MainIconButton
 import com.example.appsalud.Components.MainTitle
+import com.example.appsalud.Components.SaludDateTimePickerField
 import com.example.appsalud.Components.SaludTextField
 import com.example.appsalud.ViewModel.SaludViewModel
 import com.example.appsalud.model.SaludRegistro
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,13 +71,21 @@ fun ContentEditView(
 ) {
     val registro by saludVM.getRegistroById(id).collectAsState(initial = null)
 
+    val intRegex = remember { Regex("^\\d{0,3}$") }
+    val decimalRegex = remember { Regex("^\\d{0,3}(\\.\\d{0,1})?$") }
+
     var fecha by remember { mutableStateOf("") }
     var sistolica by remember { mutableStateOf("") }
     var diastolica by remember { mutableStateOf("") }
     var azucar by remember { mutableStateOf("") }
     var oxigenacion by remember { mutableStateOf("") }
     var notas by remember { mutableStateOf("") }
-    var errorMsg by remember { mutableStateOf("") }
+
+    var errorSistolica by remember { mutableStateOf<String?>(null) }
+    var errorDiastolica by remember { mutableStateOf<String?>(null) }
+    var errorAzucar by remember { mutableStateOf<String?>(null) }
+    var errorOxigenacion by remember { mutableStateOf<String?>(null) }
+    var errorGeneral by remember { mutableStateOf("") }
     var loaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(registro) {
@@ -84,7 +94,11 @@ fun ContentEditView(
             fecha = r.fecha
             sistolica = r.presionSistolica.toString()
             diastolica = r.presionDiastolica.toString()
-            azucar = r.azucarSangre.toString()
+            azucar = if (r.azucarSangre % 1f == 0f) {
+                r.azucarSangre.toInt().toString()
+            } else {
+                String.format(Locale.US, "%.1f", r.azucarSangre)
+            }
             oxigenacion = r.oxigenacion.toString()
             notas = r.notas
             loaded = true
@@ -98,52 +112,83 @@ fun ContentEditView(
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        SaludTextField(
+        SaludDateTimePickerField(
             value = fecha,
-            onValueChange = { fecha = it },
-            label = "Fecha y hora",
-            keyboardType = KeyboardType.Text
+            onDateTimeSelected = { nuevaFecha ->
+                fecha = nuevaFecha
+            }
         )
 
         Row(modifier = Modifier.fillMaxWidth()) {
             SaludTextField(
                 value = sistolica,
-                onValueChange = { sistolica = it },
+                onValueChange = {
+                    if (intRegex.matches(it)) {
+                        sistolica = it
+                        errorSistolica = null
+                    }
+                },
                 label = "Presión Sistólica",
+                isError = errorSistolica != null,
+                errorMessage = errorSistolica,
                 modifier = Modifier.weight(1f)
             )
             Spacer(modifier = Modifier.width(10.dp))
             SaludTextField(
                 value = diastolica,
-                onValueChange = { diastolica = it },
+                onValueChange = {
+                    if (intRegex.matches(it)) {
+                        diastolica = it
+                        errorDiastolica = null
+                    }
+                },
                 label = "Presión Diastólica",
+                isError = errorDiastolica != null,
+                errorMessage = errorDiastolica,
                 modifier = Modifier.weight(1f)
             )
         }
 
         SaludTextField(
             value = azucar,
-            onValueChange = { azucar = it },
+            onValueChange = {
+                val normalizado = it.replace(',', '.')
+                if (decimalRegex.matches(normalizado)) {
+                    azucar = normalizado
+                    errorAzucar = null
+                }
+            },
             label = "Azúcar en sangre (mg/dL)",
-            keyboardType = KeyboardType.Decimal
+            keyboardType = KeyboardType.Decimal,
+            isError = errorAzucar != null,
+            errorMessage = errorAzucar
         )
 
         SaludTextField(
             value = oxigenacion,
-            onValueChange = { oxigenacion = it },
-            label = "Oxigenación en sangre (% SpO2)"
+            onValueChange = {
+                if (intRegex.matches(it)) {
+                    oxigenacion = it
+                    errorOxigenacion = null
+                }
+            },
+            label = "Oxigenación en sangre (% SpO2)",
+            isError = errorOxigenacion != null,
+            errorMessage = errorOxigenacion
         )
 
         SaludTextField(
             value = notas,
-            onValueChange = { notas = it },
-            label = "Notas adicionales (opcional)",
+            onValueChange = {
+                if (it.length <= 200) notas = it
+            },
+            label = "Notas adicionales (opcional, máx. 200)",
             keyboardType = KeyboardType.Text
         )
 
-        if (errorMsg.isNotEmpty()) {
+        if (errorGeneral.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = errorMsg, color = Color.Red, fontSize = 13.sp)
+            Text(text = errorGeneral, color = Color.Red, fontSize = 13.sp)
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -155,17 +200,47 @@ fun ContentEditView(
                 val azucarFloat = azucar.toFloatOrNull()
                 val oxiInt = oxigenacion.toIntOrNull()
 
-                if (sisInt == null || diaInt == null || azucarFloat == null || oxiInt == null) {
-                    errorMsg = "Por favor ingresa valores numéricos válidos."
+                errorSistolica = when {
+                    sisInt == null -> "Obligatorio"
+                    sisInt !in 50..260 -> "Rango: 50 - 260"
+                    else -> null
+                }
+                errorDiastolica = when {
+                    diaInt == null -> "Obligatorio"
+                    diaInt !in 30..160 -> "Rango: 30 - 160"
+                    sisInt != null && diaInt >= sisInt -> "Debe ser menor a sistólica"
+                    else -> null
+                }
+                errorAzucar = when {
+                    azucarFloat == null -> "Obligatorio"
+                    azucarFloat !in 20f..600f -> "Rango válido: 20 - 600 mg/dL"
+                    else -> null
+                }
+                errorOxigenacion = when {
+                    oxiInt == null -> "Obligatorio"
+                    oxiInt !in 50..100 -> "Rango válido: 50 - 100%"
+                    else -> null
+                }
+
+                val hayErrores = listOf(
+                    errorSistolica,
+                    errorDiastolica,
+                    errorAzucar,
+                    errorOxigenacion
+                ).any { it != null }
+
+                if (hayErrores) {
+                    errorGeneral = "Revisa los campos marcados en rojo antes de actualizar."
                 } else {
+                    errorGeneral = ""
                     saludVM.updateRegistro(
                         SaludRegistro(
                             id = id,
-                            fecha = fecha,
-                            presionSistolica = sisInt,
-                            presionDiastolica = diaInt,
-                            azucarSangre = azucarFloat,
-                            oxigenacion = oxiInt,
+                            fecha = fecha.trim(),
+                            presionSistolica = sisInt!!,
+                            presionDiastolica = diaInt!!,
+                            azucarSangre = azucarFloat!!,
+                            oxigenacion = oxiInt!!,
                             notas = notas.trim(),
                             timestamp = registro?.timestamp ?: System.currentTimeMillis()
                         )

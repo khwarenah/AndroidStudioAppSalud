@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bloodtype
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,12 +37,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.appsalud.Components.FloatButton
 import com.example.appsalud.Components.MainTitle
 import com.example.appsalud.Components.MetricAverageCard
+import com.example.appsalud.Components.SaludComparisonChartCard
 import com.example.appsalud.ViewModel.SaludViewModel
 import com.example.appsalud.ui.theme.AmberWarning
 import com.example.appsalud.ui.theme.CobaltPrimary
@@ -55,7 +59,7 @@ fun HomeView(navController: NavController, saludVM: SaludViewModel) {
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { MainTitle(title = "SaludTrack - Dashboard") },
+                title = { MainTitle(title = "Health Track") },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary
                 )
@@ -128,62 +132,99 @@ fun ContentHomeView(
             }
         }
 
-        val azucarStr = if (promedios.totalRegistros > 0) {
-            String.format(Locale.getDefault(), "%.1f", promedios.promedioAzucar)
-        } else "--"
-        val (azucarStatus, azucarColor) = when {
-            promedios.totalRegistros == 0 -> "Sin datos" to Color.Gray
-            promedios.promedioAzucar in 70f..110f -> "Normal" to EmeraldAccent
-            promedios.promedioAzucar in 110.1f..140f -> "Precaución" to AmberWarning
-            else -> "Atención" to CoralAlert
-        }
-        MetricAverageCard(
-            title = "Promedio Azúcar en Sangre",
-            value = azucarStr,
-            unit = "mg/dL",
-            statusText = azucarStatus,
-            statusColor = azucarColor,
-            icon = Icons.Default.Bloodtype,
-            accentColor = CoralAlert
-        )
+        if (promedios.totalRegistros == 0) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FavoriteBorder,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text(
+                        text = "Aún no tienes registros",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Presiona el botón + en la esquina inferior derecha para guardar tu primera medición de salud.",
+                        fontSize = 14.sp,
+                        color = Color.Gray,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        } else {
+            val azucarStr = String.format(Locale.getDefault(), "%.1f", promedios.promedioAzucar)
+            val (azucarStatus, azucarColor) = when {
+                promedios.promedioAzucar in 70f..110f -> "Normal" to EmeraldAccent
+                promedios.promedioAzucar in 110.1f..140f -> "Precaución" to AmberWarning
+                else -> "Atención" to CoralAlert
+            }
+            MetricAverageCard(
+                title = "Promedio Azúcar en Sangre",
+                value = azucarStr,
+                unit = "mg/dL",
+                statusText = azucarStatus,
+                statusColor = azucarColor,
+                icon = Icons.Default.Bloodtype,
+                accentColor = CoralAlert
+            )
 
-        val presionStr = if (promedios.totalRegistros > 0) {
-            "${promedios.promedioSistolica}/${promedios.promedioDiastolica}"
-        } else "--/--"
-        val (presionStatus, presionColor) = when {
-            promedios.totalRegistros == 0 -> "Sin datos" to Color.Gray
-            promedios.promedioSistolica in 90..125 && promedios.promedioDiastolica in 60..85 -> "Normal" to EmeraldAccent
-            promedios.promedioSistolica in 126..139 -> "Elevada" to AmberWarning
-            else -> "Atención" to CoralAlert
-        }
-        MetricAverageCard(
-            title = "Promedio Presión Arterial",
-            value = presionStr,
-            unit = "mmHg",
-            statusText = presionStatus,
-            statusColor = presionColor,
-            icon = Icons.Default.Favorite,
-            accentColor = CobaltPrimary
-        )
+            val presionStr = "${promedios.promedioSistolica}/${promedios.promedioDiastolica}"
+            val (presionStatus, presionColor) = when {
+                promedios.promedioSistolica in 90..125 && promedios.promedioDiastolica in 60..85 -> "Normal" to EmeraldAccent
+                promedios.promedioSistolica in 126..139 -> "Elevada" to AmberWarning
+                else -> "Atención" to CoralAlert
+            }
+            MetricAverageCard(
+                title = "Promedio Presión Arterial",
+                value = presionStr,
+                unit = "mmHg",
+                statusText = presionStatus,
+                statusColor = presionColor,
+                icon = Icons.Default.Favorite,
+                accentColor = CobaltPrimary
+            )
 
-        val oxigenoStr = if (promedios.totalRegistros > 0) {
-            "${promedios.promedioOxigenacion}"
-        } else "--"
-        val (oxigenoStatus, oxigenoColor) = when {
-            promedios.totalRegistros == 0 -> "Sin datos" to Color.Gray
-            promedios.promedioOxigenacion >= 95 -> "Óptima" to EmeraldAccent
-            promedios.promedioOxigenacion in 90..94 -> "Baja" to AmberWarning
-            else -> "Crítica" to CoralAlert
+            val oxigenoStr = "${promedios.promedioOxigenacion}"
+            val (oxigenoStatus, oxigenoColor) = when {
+                promedios.promedioOxigenacion >= 95 -> "Óptima" to EmeraldAccent
+                promedios.promedioOxigenacion in 90..94 -> "Baja" to AmberWarning
+                else -> "Crítica" to CoralAlert
+            }
+            MetricAverageCard(
+                title = "Promedio Oxigenación",
+                value = oxigenoStr,
+                unit = "% SpO2",
+                statusText = oxigenoStatus,
+                statusColor = oxigenoColor,
+                icon = Icons.Default.Air,
+                accentColor = SageSecondary
+            )
+
+            SaludComparisonChartCard(
+                promedios = promedios,
+                normalColor = EmeraldAccent,
+                warningColor = AmberWarning,
+                alertColor = CoralAlert,
+                referenceColor = CobaltPrimary
+            )
         }
-        MetricAverageCard(
-            title = "Promedio Oxigenación",
-            value = oxigenoStr,
-            unit = "% SpO2",
-            statusText = oxigenoStatus,
-            statusColor = oxigenoColor,
-            icon = Icons.Default.Air,
-            accentColor = SageSecondary
-        )
 
         Spacer(modifier = Modifier.height(6.dp))
 
